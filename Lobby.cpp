@@ -87,6 +87,14 @@ class Przeciwnik{
 			}
 			return false;
 		}
+		
+		int wez_szerokosc(){
+			return x;
+		}
+		
+		int wez_wysokosc(){
+			return y;
+		}
 
 };
 
@@ -120,12 +128,18 @@ class Zombie : public Przeciwnik {
 		}
 		
 		void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) override{
+			this->x = x_nowe;
+			this->y = y_nowe;
 			plansza[y_stare][x_stare] = '.';
 			plansza[y_nowe][x_nowe] = 'Z';
 		}
 		
 		void pojaw_sie_na_mapie(int x_prz, int y_prz) override{
 			plansza[y_prz][x_prz] = 'Z';		
+		}
+		
+		int zadaj_obrazenia(){
+			return ilosc_zadawanych_obrazen;
 		}
 };
 
@@ -154,8 +168,14 @@ void tura_gracza(Player& gracz, bool& gra_trwa){
     }
 }
 
-void tura_przeciwnikow(){
-	;
+void tura_przeciwnikow(Zombie& p1, Player& gracz){
+	if(p1.czy_moze_zaatakowac()){
+		gracz.przyjmij_obrazenia(p1.zadaj_obrazenia());
+		return;
+	}
+	else{
+		p1.wykonaj_ruch_przeciwnik(gracz.wez_szerokosc(), gracz.wez_wysokosc());
+	}
 }
 
 void rysowanie_planszy(){
@@ -193,16 +213,16 @@ int main(){
 	
 	//pojawienie sie potwora na mapie
 	
-	for(int i=0; i < 100; i++){
+	//for(int i=0; i < 100; i++){
 		int x_prz = rand() % 20 + 1;
 		int y_prz = rand() % 6 + 1;
 			
-		if(plansza[y_prz][x_prz] == '.'){
+//		if(plansza[y_prz][x_prz] == '.'){
 			Zombie p1(x_prz, y_prz, 20);
 			p1.pojaw_sie_na_mapie(x_prz, y_prz);
-			break;
-		}
-	}
+//			break;
+//		}
+//	}
 	
 	
 	//rysowanie planszy
@@ -218,6 +238,7 @@ int main(){
 	
 	while(gra_trwa){
 		tura_gracza(gracz, gra_trwa);
+		tura_przeciwnikow(p1, gracz);
         rysowanie_planszy();
 	}
 	
