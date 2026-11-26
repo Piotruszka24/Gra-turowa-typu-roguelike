@@ -41,6 +41,8 @@ class Player{
 			if(y_nowe < 1) czy_moze = false;
 			//sprawdzanie czy nie pzrechodzi przez sciany miedzy pokojami
 			if(plansza[y_nowe][x_nowe] == char(219)) czy_moze = false;
+			//sprawdzenie czy nie wchodzi w przeciwnika
+			if(plansza[y_nowe][x_nowe] != '.') czy_moze = false;
 			return czy_moze;
 		}
 		
@@ -213,17 +215,20 @@ int main(){
 	
 	//pojawienie sie potwora na mapie
 	
-	//for(int i=0; i < 100; i++){
-		int x_prz = rand() % 20 + 1;
-		int y_prz = rand() % 6 + 1;
-			
-//		if(plansza[y_prz][x_prz] == '.'){
-			Zombie p1(x_prz, y_prz, 20);
-			p1.pojaw_sie_na_mapie(x_prz, y_prz);
-//			break;
-//		}
-//	}
+	int x_prz;
+	int y_prz;
 	
+	for(int i=0; i < 100; i++){
+		x_prz = rand() % 20 + 1;
+		y_prz = rand() % 6 + 1;
+			
+		if(plansza[y_prz][x_prz] == '.'){ // nie zakladam sytuacji, ze nie bedzie mogl sie pojawic wgl
+			break;
+		}
+	}
+	
+	Zombie p1(x_prz, y_prz, 20);
+	p1.pojaw_sie_na_mapie(x_prz, y_prz);	
 	
 	//rysowanie planszy
 	
