@@ -2,6 +2,7 @@
 #include <vector>
 #include <time.h>
 #include <conio.h>
+#include <memory>
 
 #define en '\n'
 	
@@ -17,6 +18,18 @@ class Player{
 			x = x1;
 			y = y1;
 			hp = ZDROWIE_;
+		}
+		
+		~Player() {
+   			if (hp <= 0) {
+        		std::cout << en << "Zginales! Gra sie skonczyla." << en;
+    		}
+		}
+		
+		void czy_gracz_zyje(bool& gra_trwa){
+			if(hp <= 0){
+				gra_trwa = false;
+			}
 		}
 		
 		void narysuj_polozenie_gracza(){
@@ -56,6 +69,10 @@ class Player{
 		
 		void przyjmij_obrazenia(int ile){
 			hp -=ile;
+		}
+		
+		void usun_gracza_z_planszy(){
+			plansza[this->y][this->x] = '.';
 		}
 		
 	private:
@@ -210,8 +227,11 @@ int main(){
 	int x_gr = rand() % 20 + 1;
 	int y_gr = rand() % 6 + 1;
 	
-	Player gracz(x_gr, y_gr);
-	gracz.narysuj_polozenie_gracza();
+	//Player gracz(x_gr, y_gr);
+	//gracz.narysuj_polozenie_gracza();
+	
+	auto gracz = std::make_unique<Player>(x_gr, y_gr);
+	gracz->narysuj_polozenie_gracza();
 	
 	//pojawienie sie potwora na mapie
 	
@@ -242,9 +262,18 @@ int main(){
 	bool gra_trwa = true;
 	
 	while(gra_trwa){
-		tura_gracza(gracz, gra_trwa);
-		tura_przeciwnikow(p1, gracz);
+		tura_gracza(*gracz, gra_trwa);
+		if (!gra_trwa) {
+			gracz->usun_gracza_z_planszy();
+			gracz.reset();
+			break;
+		}	
+		tura_przeciwnikow(p1, *gracz);
+		gracz->czy_gracz_zyje(gra_trwa);
         rysowanie_planszy();
+		if (!gra_trwa) {
+			gracz->usun_gracza_z_planszy();
+			gracz.reset();
+		}
 	}
-	
 }
