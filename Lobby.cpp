@@ -67,6 +67,7 @@ class Player{
 			x = x1;
 			y = y1;
 			hp = ZDROWIE_;
+			aktywny_slot = 0;
 			ekwipunek[0] = std::make_unique<Miecz>("Zelazny Miecz", 12);
 		}
 		
@@ -125,10 +126,31 @@ class Player{
 			plansza[this->y][this->x] = '.';
 		}
 		
+		void wyswietl_ekwipunek() const {
+    		for (int i = 0; i < 3; i++) {
+        		std::cout << "[" << i + 1 << ": ";
+       			
+				if (ekwipunek[i]) {
+          			std::cout << ekwipunek[i]->wez_nazwe();
+        		} 
+				
+				else {
+            		std::cout << "Puste";
+        		}
+        
+        		if (i == aktywny_slot) {
+            		std::cout << "*";
+        		}
+        		std::cout << "]  ";
+   			}
+    		std::cout << en;
+}
+		
 	private:
 		int x;
 		int y;
 		int hp;
+		int aktywny_slot;
 		std::unique_ptr<Przedmiot> ekwipunek[3];
 };
 
@@ -249,12 +271,14 @@ void tura_przeciwnikow(Zombie& p1, Player& gracz){
 	}
 }
 
-void rysowanie_planszy(){
+void rysowanie_planszy(Player& gracz){
 	for(int i=0; i<WYSOKOSC_; i++){
 		for(int j=0; j<SZEROKOSC_; j++) 
 			std::cout << plansza[i][j];
 		std::cout << en;
 	}
+	std::cout << en;
+	gracz.wyswietl_ekwipunek();
 }
 
 int main(){
@@ -307,10 +331,12 @@ int main(){
 	
 	//rysowanie planszy
 	
-	for(int i=0; i<WYSOKOSC_; i++){
+	/*for(int i=0; i<WYSOKOSC_; i++){
 		for(int j=0; j<SZEROKOSC_; j++) std::cout << plansza[i][j];
 		std::cout << en;
-	}
+	}*/
+	
+	rysowanie_planszy(*gracz);
 	
 	//chodzenie po planszy
 	
@@ -325,10 +351,6 @@ int main(){
 		}	
 		tura_przeciwnikow(*p1, *gracz);
 		gracz->czy_gracz_zyje(gra_trwa);
-        rysowanie_planszy();
-		if (!gra_trwa) {
-			gracz->usun_gracza_z_planszy();
-			gracz.reset();
-		}
+        rysowanie_planszy(*gracz);
 	}
 }
