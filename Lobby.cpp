@@ -12,6 +12,8 @@ const int ZDROWIE_ = 20;
 	
 char plansza[WYSOKOSC_][SZEROKOSC_]; //PLANSZA[Y][X]
 
+class Player;
+
 class Przedmiot {
 protected:
     std::string nazwa;
@@ -60,6 +62,90 @@ public:
     bool czy_zuzywalny() const override { return true; }
 };
 
+class Przeciwnik{
+	protected:
+		int x;
+		int y;
+		int hp;
+	public:
+		Przeciwnik(int x_p, int y_p, int zycie) : x(x_p), y(y_p), hp(zycie) {;}
+		virtual ~Przeciwnik() = default;
+		virtual void zaatakuj(Player& gracz) = 0;
+		virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza) = 0;
+		virtual void pojaw_sie_na_mapie(int x_prz, int y_prz) = 0;
+		virtual void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) = 0;
+		std::string dostan_obrazenia(int ilosc){
+			hp -= ilosc;
+			if(hp <= 0) return "Przeciwnik zabity\n";
+			else return "Przeciwnik trafiony\n";
+		}
+		
+		bool czy_moze_zaatakowac(){
+			for(int i = this->x -1; i <= this->x +1; i++){
+				for(int j = this->y - 1; j <= this-> y + 1; j++){
+					if(plansza[j][i] == '@') return true;
+				}
+			}
+			return false;
+		}
+		
+		int wez_szerokosc(){
+			return x;
+		}
+		
+		int wez_wysokosc(){
+			return y;
+		}
+		
+		void wypisz_zycie(){
+			std::cout << hp << en;
+		}
+
+};
+
+class Zombie : public Przeciwnik {
+	private:
+		int ilosc_zadawanych_obrazen{5};
+	public:
+		Zombie(int x_p, int y_p, int zycie) : Przeciwnik(x_p, y_p, zycie){;}
+		void zaatakuj(Player& gracz) override;
+		
+		bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza) override{
+			if(x_gracza > this->x && plansza[this->y][this->x + 1] == '.'){
+				zmien_pozycje(this->x + 1, this->y, this->x, this->y);
+				return true;
+			}
+			else if(x_gracza < this->x && plansza[this->y][this->x - 1] == '.'){
+				zmien_pozycje(this->x - 1, this->y, this->x, this->y);
+				return true;
+			}
+			else if(y_gracza > this->y && plansza[this->y + 1][this->x] == '.'){
+				zmien_pozycje(this->x, this->y + 1, this->x, this->y);
+				return true;
+			}
+			else if(y_gracza < this->y && plansza[this->y - 1][this->x] == '.'){
+				zmien_pozycje(this->x, this->y - 1, this->x, this->y);
+				return true;
+			}
+			return false;
+		}
+		
+		void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) override{
+			this->x = x_nowe;
+			this->y = y_nowe;
+			plansza[y_stare][x_stare] = '.';
+			plansza[y_nowe][x_nowe] = 'Z';
+		}
+		
+		void pojaw_sie_na_mapie(int x_prz, int y_prz) override{
+			plansza[y_prz][x_prz] = 'Z';		
+		}
+		
+		int zadaj_obrazenia(){
+			return ilosc_zadawanych_obrazen;
+		}
+};
+
 
 class Player{
 	public:
@@ -96,7 +182,7 @@ class Player{
 			plansza[y_stare][x_stare] = '.';
 		}
 		
-		bool czy_moze_sie_przemiescic(int x_nowe, int y_nowe){
+		bool czy_moze_sie_przemiescic(int x_nowe, int y_nowe, Zombie& p1){
 			bool czy_moze = true;
 			//sprawdzanie czy za granica mapy
 			if(x_nowe > SZEROKOSC_ - 2) czy_moze = false;
@@ -106,8 +192,21 @@ class Player{
 			//sprawdzanie czy nie pzrechodzi przez sciany miedzy pokojami
 			if(plansza[y_nowe][x_nowe] == char(219)) czy_moze = false;
 			//sprawdzenie czy nie wchodzi w przeciwnika
-			if(plansza[y_nowe][x_nowe] != '.') czy_moze = false;
+			//if(plansza[y_nowe][x_nowe] != '.') czy_moze = false;
+			//Na razie uwzglednie tylko Zombie!
+			if(plansza[y_nowe][x_nowe] == 'Z') {
+				czy_moze = false;
+				zaatakuj_przeciwnika_na_podstawie_x_y (x_nowe, y_nowe, p1);
+			}
 			return czy_moze;
+		}
+		
+		void zaatakuj_przeciwnika_na_podstawie_x_y (int x_ataku, int y_ataku, Zombie& przec){
+			if (ekwipunek[aktywny_slot]){	
+				if(przec.wez_szerokosc() == x_ataku && przec.wez_wysokosc() == y_ataku && ekwipunek[aktywny_slot]->wez_symbol() == '/') {
+					przec.dostan_obrazenia(ekwipunek[aktywny_slot]->wez_obrazenia());
+				}
+			}
 		}
 		
 		int wez_szerokosc(){
@@ -162,89 +261,14 @@ class Player{
 		std::unique_ptr<Przedmiot> ekwipunek[3];
 };
 
-class Przeciwnik{
-	protected:
-		int x;
-		int y;
-		int hp;
-	public:
-		Przeciwnik(int x_p, int y_p, int zycie) : x(x_p), y(y_p), hp(zycie) {;}
-		virtual ~Przeciwnik() = default;
-		virtual void zaatakuj(Player& gracz) = 0;
-		virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza) = 0;
-		virtual void pojaw_sie_na_mapie(int x_prz, int y_prz) = 0;
-		virtual void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) = 0;
-		std::string dostan_obrazenia(int ilosc){
-			hp -= ilosc;
-			if(hp <= 0) return "Przeciwnik zabity\n";
-			else return "Przeciwnik trafiony\n";
-		}
-		
-		bool czy_moze_zaatakowac(){
-			for(int i = this->x -1; i <= this->x +1; i++){
-				for(int j = this->y - 1; j <= this-> y + 1; j++){
-					if(plansza[j][i] == '@') return true;
-				}
-			}
-			return false;
-		}
-		
-		int wez_szerokosc(){
-			return x;
-		}
-		
-		int wez_wysokosc(){
-			return y;
-		}
+void Zombie::zaatakuj(Player& gracz) {
+	if (this->czy_moze_zaatakowac()) {
+		gracz.przyjmij_obrazenia(ilosc_zadawanych_obrazen);
+	}
+}
 
-};
 
-class Zombie : public Przeciwnik {
-	private:
-		int ilosc_zadawanych_obrazen{5};
-	public:
-		Zombie(int x_p, int y_p, int zycie) : Przeciwnik(x_p, y_p, zycie){;}
-		void zaatakuj(Player& gracz) override{
-			if(this->czy_moze_zaatakowac()) gracz.przyjmij_obrazenia(ilosc_zadawanych_obrazen);
-		}
-		
-		bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza) override{
-			if(x_gracza > this->x && plansza[this->y][this->x + 1] == '.'){
-				zmien_pozycje(this->x + 1, this->y, this->x, this->y);
-				return true;
-			}
-			else if(x_gracza < this->x && plansza[this->y][this->x - 1] == '.'){
-				zmien_pozycje(this->x - 1, this->y, this->x, this->y);
-				return true;
-			}
-			else if(y_gracza > this->y && plansza[this->y + 1][this->x] == '.'){
-				zmien_pozycje(this->x, this->y + 1, this->x, this->y);
-				return true;
-			}
-			else if(y_gracza < this->y && plansza[this->y - 1][this->x] == '.'){
-				zmien_pozycje(this->x, this->y - 1, this->x, this->y);
-				return true;
-			}
-			return false;
-		}
-		
-		void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) override{
-			this->x = x_nowe;
-			this->y = y_nowe;
-			plansza[y_stare][x_stare] = '.';
-			plansza[y_nowe][x_nowe] = 'Z';
-		}
-		
-		void pojaw_sie_na_mapie(int x_prz, int y_prz) override{
-			plansza[y_prz][x_prz] = 'Z';		
-		}
-		
-		int zadaj_obrazenia(){
-			return ilosc_zadawanych_obrazen;
-		}
-};
-
-bool tura_gracza(Player& gracz, bool& gra_trwa){
+bool tura_gracza(Player& gracz, bool& gra_trwa, Zombie& p1){
 	char klawisz = _getch(); 
 	system("cls");
 
@@ -267,7 +291,7 @@ bool tura_gracza(Player& gracz, bool& gra_trwa){
 		case 'q': gra_trwa = false; break;
     }
         
-    if(gracz.czy_moze_sie_przemiescic(x_nowe, y_nowe)) { 
+    if(gracz.czy_moze_sie_przemiescic(x_nowe, y_nowe, p1)) { 
 		gracz.zmiana_pozycji_gracza(x_nowe, y_nowe);
        	gracz.usuwanie_starej_pozycji_gracza(x_stare, y_stare);
        	gracz.narysuj_polozenie_gracza();
@@ -347,11 +371,6 @@ int main(){
 	
 	//rysowanie planszy
 	
-	/*for(int i=0; i<WYSOKOSC_; i++){
-		for(int j=0; j<SZEROKOSC_; j++) std::cout << plansza[i][j];
-		std::cout << en;
-	}*/
-	
 	rysowanie_planszy(*gracz);
 	
 	//chodzenie po planszy
@@ -359,7 +378,7 @@ int main(){
 	bool gra_trwa = true;
 	
 	while(gra_trwa){
-		bool czy_zuzyto_ruch = tura_gracza(*gracz, gra_trwa);
+		bool czy_zuzyto_ruch = tura_gracza(*gracz, gra_trwa, *p1);
 		if (!gra_trwa) {
 			gracz->usun_gracza_z_planszy();
 			gracz.reset();
@@ -371,5 +390,7 @@ int main(){
 			gracz->czy_gracz_zyje(gra_trwa);
     	}
 		rysowanie_planszy(*gracz);
+		//DO TESTOW
+		std::cout << "HP Zombie: "; p1->wypisz_zycie();
 	}
 }
