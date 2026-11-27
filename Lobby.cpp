@@ -150,6 +150,10 @@ class Player{
 			aktywny_slot = nowy_slot-1;
 		}
 		
+		void wyswietl_hp() {
+			std::cout<<"Ilosc zycia: " << hp << en;
+		}
+		
 	private:
 		int x;
 		int y;
@@ -290,6 +294,7 @@ void rysowanie_planszy(Player& gracz){
 	}
 	std::cout << en;
 	gracz.wyswietl_ekwipunek();
+	gracz.wyswietl_hp();
 }
 
 int main(){
