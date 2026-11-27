@@ -155,6 +155,7 @@ class Player{
 			hp = ZDROWIE_;
 			aktywny_slot = 0;
 			ekwipunek[0] = std::make_unique<Miecz>("Zelazny Miecz", 12);
+			ekwipunek[1] = std::make_unique<MiksturaZdrowia>();
 		}
 		
 		~Player() {
@@ -253,6 +254,29 @@ class Player{
 			std::cout<<"Ilosc zycia: " << hp << en;
 		}
 		
+		void ulecz_sie(int ile_hp){
+			hp += ile_hp;
+		}
+		
+		int wez_aktywny_slot(){
+			return aktywny_slot;
+		}
+		
+		void usuwanie_z_ekwipunku(int slot){
+			ekwipunek[slot].reset();
+		}
+		
+		void uzyj_misktury(){
+			if (ekwipunek[aktywny_slot]){
+        		if (ekwipunek[aktywny_slot]->wez_leczenie() > 0){
+        				ulecz_sie(ekwipunek[aktywny_slot]->wez_leczenie());
+        				if(ekwipunek[aktywny_slot]->czy_zuzywalny()){
+        					usuwanie_z_ekwipunku(aktywny_slot);
+						}
+					}
+			}
+		}
+		
 	private:
 		int x;
 		int y;
@@ -288,6 +312,7 @@ bool tura_gracza(Player& gracz, bool& gra_trwa, Zombie& p1){
         case '1': gracz.zmiana_aktywnego_slotu(1); break; 
         case '2': gracz.zmiana_aktywnego_slotu(2); break;
         case '3': gracz.zmiana_aktywnego_slotu(3); break;
+        case 'e': gracz.uzyj_misktury(); break;
 		case 'q': gra_trwa = false; break;
     }
         
