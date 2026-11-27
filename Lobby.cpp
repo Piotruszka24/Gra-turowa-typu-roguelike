@@ -143,8 +143,12 @@ class Player{
         		}
         		std::cout << "]  ";
    			}
-    		std::cout << en;
-}
+    		std::cout << en; 		
+		}
+		
+		void zmiana_aktywnego_slotu(int nowy_slot){
+			aktywny_slot = nowy_slot-1;
+		}
 		
 	private:
 		int x;
@@ -236,9 +240,11 @@ class Zombie : public Przeciwnik {
 		}
 };
 
-void tura_gracza(Player& gracz, bool& gra_trwa){
+bool tura_gracza(Player& gracz, bool& gra_trwa){
 	char klawisz = _getch(); 
 	system("cls");
+
+	bool czy_wyk_ruch = false;
 
 	int x_nowe = gracz.wez_szerokosc();
 	int y_nowe = gracz.wez_wysokosc();
@@ -247,11 +253,14 @@ void tura_gracza(Player& gracz, bool& gra_trwa){
 
 	switch (klawisz) {
 			
-		case 'w': y_nowe--; break; // Góra
-        case 's': y_nowe++; break; // Dół
-        case 'a': x_nowe--; break; // Lewo
-        case 'd': x_nowe++; break; // Prawo
-        case 'q': gra_trwa = false; break;
+		case 'w': y_nowe--; czy_wyk_ruch = true; break; // Góra
+        case 's': y_nowe++; czy_wyk_ruch = true; break; // Dół
+        case 'a': x_nowe--; czy_wyk_ruch = true; break; // Lewo
+        case 'd': x_nowe++; czy_wyk_ruch = true; break; // Prawo
+        case '1': gracz.zmiana_aktywnego_slotu(1); break; 
+        case '2': gracz.zmiana_aktywnego_slotu(2); break;
+        case '3': gracz.zmiana_aktywnego_slotu(3); break;
+		case 'q': gra_trwa = false; break;
     }
         
     if(gracz.czy_moze_sie_przemiescic(x_nowe, y_nowe)) { 
@@ -259,6 +268,8 @@ void tura_gracza(Player& gracz, bool& gra_trwa){
        	gracz.usuwanie_starej_pozycji_gracza(x_stare, y_stare);
        	gracz.narysuj_polozenie_gracza();
     }
+    
+    return czy_wyk_ruch;
 }
 
 void tura_przeciwnikow(Zombie& p1, Player& gracz){
@@ -343,14 +354,17 @@ int main(){
 	bool gra_trwa = true;
 	
 	while(gra_trwa){
-		tura_gracza(*gracz, gra_trwa);
+		bool czy_zuzyto_ruch = tura_gracza(*gracz, gra_trwa);
 		if (!gra_trwa) {
 			gracz->usun_gracza_z_planszy();
 			gracz.reset();
 			break;
 		}	
-		tura_przeciwnikow(*p1, *gracz);
-		gracz->czy_gracz_zyje(gra_trwa);
-        rysowanie_planszy(*gracz);
+		
+		if(czy_zuzyto_ruch){
+			tura_przeciwnikow(*p1, *gracz);
+			gracz->czy_gracz_zyje(gra_trwa);
+    	}
+		rysowanie_planszy(*gracz);
 	}
 }
