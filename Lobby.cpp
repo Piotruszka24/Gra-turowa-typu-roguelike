@@ -100,6 +100,14 @@ class Przeciwnik{
 		void wypisz_zycie(){
 			std::cout << hp << en;
 		}
+		
+		bool czy_przeciwnik_zyje() {
+			return hp >= 0;
+		}
+		
+		void usun_przeciwnika_z_planszy(){
+			plansza[y][x] = '.';
+		}
 
 };
 
@@ -108,6 +116,12 @@ class Zombie : public Przeciwnik {
 		int ilosc_zadawanych_obrazen{5};
 	public:
 		Zombie(int x_p, int y_p, int zycie) : Przeciwnik(x_p, y_p, zycie){;}
+		~Zombie() {
+   			if (hp <= 0) {
+        		std::cout << en << "Zombie zginal!" << en;
+    		}
+		}
+		
 		void zaatakuj(Player& gracz) override;
 		
 		bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza) override{
@@ -144,6 +158,7 @@ class Zombie : public Przeciwnik {
 		int zadaj_obrazenia(){
 			return ilosc_zadawanych_obrazen;
 		}
+		
 };
 
 
@@ -409,6 +424,12 @@ int main(){
 			gracz.reset();
 			break;
 		}	
+		
+		if(!p1->czy_przeciwnik_zyje()){
+			p1->usun_przeciwnika_z_planszy();
+			p1.reset();
+			break;
+		}
 		
 		if(czy_zuzyto_ruch){
 			tura_przeciwnikow(*p1, *gracz);
