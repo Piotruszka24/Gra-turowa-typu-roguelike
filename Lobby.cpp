@@ -12,12 +12,62 @@ const int ZDROWIE_ = 20;
 	
 char plansza[WYSOKOSC_][SZEROKOSC_]; //PLANSZA[Y][X]
 
+class Przedmiot {
+protected:
+    std::string nazwa;
+    char symbol;
+
+public:
+    Przedmiot(std::string n, char s) : nazwa(n), symbol(s) {}
+    virtual ~Przedmiot() = default;
+
+    std::string wez_nazwe() const { return nazwa; }
+    char wez_symbol() const { return symbol; }
+    virtual int wez_obrazenia() const { return 0; }
+    virtual int wez_zasieg() const { return 0; }
+    virtual int wez_leczenie() const { return 0; }
+    virtual bool czy_zuzywalny() const { return false; }
+};
+
+class Miecz : public Przedmiot {
+private:
+    int obrazenia;
+
+public:
+    Miecz(std::string n = "Miecz", int dmg = 10) : Przedmiot(n, '/'), obrazenia(dmg) {}
+    int wez_obrazenia() const override { return obrazenia; }
+    int wez_zasieg() const override { return 1; }
+};
+
+class Luk : public Przedmiot {
+private:
+    int obrazenia;
+    int zasieg;
+
+public:
+    Luk(std::string n = "Luk", int dmg = 7, int zas = 5) : Przedmiot(n, ')'), obrazenia(dmg), zasieg(zas) {}
+    int wez_obrazenia() const override { return obrazenia; }
+    int wez_zasieg() const override { return zasieg; }
+};
+
+class MiksturaZdrowia : public Przedmiot {
+private:
+    int ilosc_leczenia;
+
+public:
+    MiksturaZdrowia(std::string n = "Mikstura Zdrowia", int leczenie = 10) : Przedmiot(n, '!'), ilosc_leczenia(leczenie) {}
+    int wez_leczenie() const override { return ilosc_leczenia; }
+    bool czy_zuzywalny() const override { return true; }
+};
+
+
 class Player{
 	public:
 		Player(int x1, int y1){
 			x = x1;
 			y = y1;
 			hp = ZDROWIE_;
+			ekwipunek[0] = std::make_unique<Miecz>("Zelazny Miecz", 12);
 		}
 		
 		~Player() {
@@ -79,6 +129,7 @@ class Player{
 		int x;
 		int y;
 		int hp;
+		std::unique_ptr<Przedmiot> ekwipunek[3];
 };
 
 class Przeciwnik{
@@ -88,6 +139,7 @@ class Przeciwnik{
 		int hp;
 	public:
 		Przeciwnik(int x_p, int y_p, int zycie) : x(x_p), y(y_p), hp(zycie) {;}
+		virtual ~Przeciwnik() = default;
 		virtual void zaatakuj(Player& gracz) = 0;
 		virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza) = 0;
 		virtual void pojaw_sie_na_mapie(int x_prz, int y_prz) = 0;
@@ -247,8 +299,11 @@ int main(){
 		}
 	}
 	
-	Zombie p1(x_prz, y_prz, 20);
-	p1.pojaw_sie_na_mapie(x_prz, y_prz);	
+	//Zombie p1(x_prz, y_prz, 20);
+	//p1.pojaw_sie_na_mapie(x_prz, y_prz);	
+	
+	auto p1 = std::make_unique<Zombie>(x_prz, y_prz, 20);
+	p1->pojaw_sie_na_mapie(x_prz, y_prz);
 	
 	//rysowanie planszy
 	
@@ -268,7 +323,7 @@ int main(){
 			gracz.reset();
 			break;
 		}	
-		tura_przeciwnikow(p1, *gracz);
+		tura_przeciwnikow(*p1, *gracz);
 		gracz->czy_gracz_zyje(gra_trwa);
         rysowanie_planszy();
 		if (!gra_trwa) {
