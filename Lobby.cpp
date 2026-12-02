@@ -3,6 +3,8 @@
 #include <time.h>
 #include <conio.h>
 #include <memory>
+#include <string>
+#include <cstdlib>
 
 #define en '\n'
 	
@@ -102,7 +104,7 @@ class Przeciwnik{
 		}
 		
 		bool czy_przeciwnik_zyje() {
-			return hp >= 0;
+			return hp > 0;
 		}
 		
 		void usun_przeciwnika_z_planszy(){
@@ -426,10 +428,11 @@ int main(){
 		}	
 		
 		if(!p1->czy_przeciwnik_zyje()){
+			gra_trwa = false;
 			p1->usun_przeciwnika_z_planszy();
 			p1.reset();
 			break;
-		}
+		}	
 		
 		if(czy_zuzyto_ruch){
 			tura_przeciwnikow(*p1, *gracz);
