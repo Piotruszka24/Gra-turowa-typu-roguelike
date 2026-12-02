@@ -12,7 +12,41 @@ const int WYSOKOSC_ = 8;
 const int SZEROKOSC_ = 22;
 const int ZDROWIE_ = 20;
 	
-char plansza[WYSOKOSC_][SZEROKOSC_]; //PLANSZA[Y][X]
+class Plansza {
+private:
+    int szerokosc;
+    int wysokosc;
+    std::vector<std::vector<char>> pola;
+
+public:
+    Plansza(int szer, int wys, char wypelnienie = char(219))
+        : szerokosc(szer), wysokosc(wys), pola(wys, std::vector<char>(szer, wypelnienie)) {}
+
+    int wez_szerokosc() const { return szerokosc; }
+    int wez_wysokosc() const { return wysokosc; }
+
+    bool czy_w_granicach(int x, int y) const {
+        return x >= 0 && x < szerokosc && y >= 0 && y < wysokosc;
+    }
+
+    char wez_pole(int x, int y) const {
+       	return pola[y][x];
+    }
+
+    void ustaw_pole(int x, int y, char znak) {
+        pola[y][x] = znak;
+    }
+
+    void przygotuj_lobby() {
+        for (int y = 1; y < wysokosc - 1; y++) {
+            for (int x = 1; x < szerokosc - 1; x++) {
+                pola[y][x] = '.';
+            }
+        }
+    }
+};
+
+
 
 class Player;
 
@@ -72,20 +106,20 @@ class Przeciwnik{
 	public:
 		Przeciwnik(int x_p, int y_p, int zycie) : x(x_p), y(y_p), hp(zycie) {;}
 		virtual ~Przeciwnik() = default;
-		virtual void zaatakuj(Player& gracz) = 0;
-		virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza) = 0;
-		virtual void pojaw_sie_na_mapie(int x_prz, int y_prz) = 0;
-		virtual void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) = 0;
+		virtual void zaatakuj(Player& gracz, Plansza& plansza) = 0;
+		virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza, Plansza& plansza) = 0;
+		virtual void pojaw_sie_na_mapie(int x_prz, int y_prz, Plansza& plansza) = 0;
+		virtual void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare, Plansza& plansza) = 0;
 		std::string dostan_obrazenia(int ilosc){
 			hp -= ilosc;
 			if(hp <= 0) return "Przeciwnik zabity\n";
 			else return "Przeciwnik trafiony\n";
 		}
 		
-		bool czy_moze_zaatakowac(){
+		bool czy_moze_zaatakowac(Plansza& plansza){
 			for(int i = this->x -1; i <= this->x +1; i++){
 				for(int j = this->y - 1; j <= this-> y + 1; j++){
-					if(plansza[j][i] == '@') return true;
+					if(plansza.wez_pole(i, j)  == '@') return true;
 				}
 			}
 			return false;
@@ -107,8 +141,8 @@ class Przeciwnik{
 			return hp > 0;
 		}
 		
-		void usun_przeciwnika_z_planszy(){
-			plansza[y][x] = '.';
+		void usun_przeciwnika_z_planszy(Plansza& plansza){
+			plansza.ustaw_pole(x, y, '.'); 
 		}
 
 };
@@ -124,37 +158,37 @@ class Zombie : public Przeciwnik {
     		}
 		}
 		
-		void zaatakuj(Player& gracz) override;
+		void zaatakuj(Player& gracz, Plansza& plansza) override;
 		
-		bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza) override{
-			if(x_gracza > this->x && plansza[this->y][this->x + 1] == '.'){
-				zmien_pozycje(this->x + 1, this->y, this->x, this->y);
+		bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza, Plansza& plansza) override{
+			if(x_gracza > this->x && plansza.wez_pole(this->x + 1, this->y) == '.'){
+				zmien_pozycje(this->x + 1, this->y, this->x, this->y, plansza);
 				return true;
 			}
-			else if(x_gracza < this->x && plansza[this->y][this->x - 1] == '.'){
-				zmien_pozycje(this->x - 1, this->y, this->x, this->y);
+			else if(x_gracza < this->x && plansza.wez_pole(this->x - 1, this->y) == '.'){
+				zmien_pozycje(this->x - 1, this->y, this->x, this->y, plansza);
 				return true;
 			}
-			else if(y_gracza > this->y && plansza[this->y + 1][this->x] == '.'){
-				zmien_pozycje(this->x, this->y + 1, this->x, this->y);
+			else if(y_gracza > this->y && plansza.wez_pole(this->x, this->y + 1) == '.'){
+				zmien_pozycje(this->x, this->y + 1, this->x, this->y, plansza);
 				return true;
 			}
-			else if(y_gracza < this->y && plansza[this->y - 1][this->x] == '.'){
-				zmien_pozycje(this->x, this->y - 1, this->x, this->y);
+			else if(y_gracza < this->y && plansza.wez_pole(this->x, this->y - 1) == '.'){
+				zmien_pozycje(this->x, this->y - 1, this->x, this->y, plansza);
 				return true;
 			}
 			return false;
 		}
 		
-		void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare) override{
+		void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare, Plansza& plansza) override{
 			this->x = x_nowe;
 			this->y = y_nowe;
-			plansza[y_stare][x_stare] = '.';
-			plansza[y_nowe][x_nowe] = 'Z';
+			plansza.ustaw_pole(x_stare, y_stare, '.');
+			plansza.ustaw_pole(x_nowe, y_nowe, 'Z');
 		}
 		
-		void pojaw_sie_na_mapie(int x_prz, int y_prz) override{
-			plansza[y_prz][x_prz] = 'Z';		
+		void pojaw_sie_na_mapie(int x_prz, int y_prz, Plansza& plansza) override{
+			plansza.ustaw_pole(x_prz, y_prz, 'Z'); 		
 		}
 		
 		int zadaj_obrazenia(){
@@ -187,8 +221,8 @@ class Player{
 			}
 		}
 		
-		void narysuj_polozenie_gracza(){
-			plansza[this->y][this->x] = '@';
+		void narysuj_polozenie_gracza(Plansza& plansza){
+			plansza.ustaw_pole(this->x, this->y, '@'); 
 		}
 		
 		void zmiana_pozycji_gracza(int x_nowe, int y_nowe){
@@ -196,23 +230,24 @@ class Player{
 			this->y = y_nowe;
 		}
 		
-		void usuwanie_starej_pozycji_gracza(int x_stare, int y_stare){
-			plansza[y_stare][x_stare] = '.';
+		void usuwanie_starej_pozycji_gracza(int x_stare, int y_stare, Plansza& plansza){
+			plansza.ustaw_pole(x_stare, y_stare, '.'); 
 		}
 		
-		bool czy_moze_sie_przemiescic(int x_nowe, int y_nowe, Zombie& p1){
+		bool czy_moze_sie_przemiescic(int x_nowe, int y_nowe, Zombie& p1, Plansza& plansza){
 			bool czy_moze = true;
 			//sprawdzanie czy za granica mapy
-			if(x_nowe > SZEROKOSC_ - 2) czy_moze = false;
+			if(x_nowe > plansza.wez_szerokosc() - 2) czy_moze = false;
 			if(x_nowe < 1) czy_moze = false;
-			if(y_nowe > WYSOKOSC_ - 2) czy_moze = false;
+			if(y_nowe > plansza.wez_wysokosc() - 2) czy_moze = false;
 			if(y_nowe < 1) czy_moze = false;
+			if (!czy_moze) return false;
 			//sprawdzanie czy nie pzrechodzi przez sciany miedzy pokojami
-			if(plansza[y_nowe][x_nowe] == char(219)) czy_moze = false;
+			if(plansza.wez_pole(x_nowe, y_nowe)  == char(219)) czy_moze = false;
 			//sprawdzenie czy nie wchodzi w przeciwnika
 			//if(plansza[y_nowe][x_nowe] != '.') czy_moze = false;
 			//Na razie uwzglednie tylko Zombie!
-			if(plansza[y_nowe][x_nowe] == 'Z') {
+			if(plansza.wez_pole(x_nowe, y_nowe) == 'Z') {
 				czy_moze = false;
 				zaatakuj_przeciwnika_na_podstawie_x_y (x_nowe, y_nowe, p1);
 			}
@@ -239,8 +274,8 @@ class Player{
 			hp -=ile;
 		}
 		
-		void usun_gracza_z_planszy(){
-			plansza[this->y][this->x] = '.';
+		void usun_gracza_z_planszy(Plansza& plansza){
+			plansza.ustaw_pole(this->x, this->y, '.'); 
 		}
 		
 		void wyswietl_ekwipunek() const {
@@ -302,14 +337,14 @@ class Player{
 		std::unique_ptr<Przedmiot> ekwipunek[3];
 };
 
-void Zombie::zaatakuj(Player& gracz) {
-	if (this->czy_moze_zaatakowac()) {
+void Zombie::zaatakuj(Player& gracz, Plansza& plansza) {
+	if (this->czy_moze_zaatakowac(plansza)) {
 		gracz.przyjmij_obrazenia(ilosc_zadawanych_obrazen);
 	}
 }
 
 
-bool tura_gracza(Player& gracz, bool& gra_trwa, Zombie& p1){
+bool tura_gracza(Player& gracz, bool& gra_trwa, Zombie& p1, Plansza& plansza){
 	char klawisz = _getch(); 
 	system("cls");
 
@@ -333,63 +368,52 @@ bool tura_gracza(Player& gracz, bool& gra_trwa, Zombie& p1){
 		case 'q': gra_trwa = false; break;
     }
         
-    if(gracz.czy_moze_sie_przemiescic(x_nowe, y_nowe, p1)) { 
+    if(gracz.czy_moze_sie_przemiescic(x_nowe, y_nowe, p1, plansza)) { 
 		gracz.zmiana_pozycji_gracza(x_nowe, y_nowe);
-       	gracz.usuwanie_starej_pozycji_gracza(x_stare, y_stare);
-       	gracz.narysuj_polozenie_gracza();
+       	gracz.usuwanie_starej_pozycji_gracza(x_stare, y_stare, plansza);
+       	gracz.narysuj_polozenie_gracza(plansza);
     }
     
     return czy_wyk_ruch;
 }
 
-void tura_przeciwnikow(Zombie& p1, Player& gracz){
-	if(p1.czy_moze_zaatakowac()){
+void tura_przeciwnikow(Zombie& p1, Player& gracz, Plansza& plansza){
+	if(p1.czy_moze_zaatakowac(plansza)){
 		gracz.przyjmij_obrazenia(p1.zadaj_obrazenia());
 		return;
 	}
 	else{
-		p1.wykonaj_ruch_przeciwnik(gracz.wez_szerokosc(), gracz.wez_wysokosc());
+		p1.wykonaj_ruch_przeciwnik(gracz.wez_szerokosc(), gracz.wez_wysokosc(), plansza);
 	}
 }
 
-void rysowanie_planszy(Player& gracz){
-	for(int i=0; i<WYSOKOSC_; i++){
-		for(int j=0; j<SZEROKOSC_; j++) 
-			std::cout << plansza[i][j];
-		std::cout << en;
-	}
-	std::cout << en;
-	gracz.wyswietl_ekwipunek();
-	gracz.wyswietl_hp();
+void rysowanie_planszy(Player& gracz, const Plansza& plansza) {
+    for (int i = 0; i < plansza.wez_wysokosc(); i++) {
+        for (int j = 0; j < plansza.wez_szerokosc(); j++)
+            std::cout << plansza.wez_pole(j, i);
+        std::cout << en;
+    }
+    std::cout << en;
+    gracz.wyswietl_ekwipunek();
+    gracz.wyswietl_hp();
 }
 
 int main(){
 		
 	srand(time(0));
 		
-	//Rysowanie pustej planszy zapełnionej scianami
-		
-	for(int i=0; i<WYSOKOSC_; i++){
-		for(int j=0; j<SZEROKOSC_; j++) plansza[i][j]= char(219);
-	}
-		
-	//drazenie dziury w lobby
+	//Tworzenie planszy
 	
-	for(int i=1; i<WYSOKOSC_-1; i++){
-		for(int j=1; j<SZEROKOSC_-1; j++) plansza[i][j]= '.';
-	}
-	
+	Plansza plansza(SZEROKOSC_, WYSOKOSC_);
+	plansza.przygotuj_lobby();
 	
 	//polozenie gracza i pojawiwenie sie go na mapie
 	
 	int x_gr = rand() % 20 + 1;
 	int y_gr = rand() % 6 + 1;
 	
-	//Player gracz(x_gr, y_gr);
-	//gracz.narysuj_polozenie_gracza();
-	
 	auto gracz = std::make_unique<Player>(x_gr, y_gr);
-	gracz->narysuj_polozenie_gracza();
+	gracz->narysuj_polozenie_gracza(plansza);
 	
 	//pojawienie sie potwora na mapie
 	
@@ -400,45 +424,42 @@ int main(){
 		x_prz = rand() % 20 + 1;
 		y_prz = rand() % 6 + 1;
 			
-		if(plansza[y_prz][x_prz] == '.'){ // nie zakladam sytuacji, ze nie bedzie mogl sie pojawic wgl
+		if(plansza.wez_pole(x_prz, y_prz) == '.'){ // nie zakladam sytuacji, ze nie bedzie mogl sie pojawic wgl
 			break;
 		}
 	}
 	
-	//Zombie p1(x_prz, y_prz, 20);
-	//p1.pojaw_sie_na_mapie(x_prz, y_prz);	
-	
 	auto p1 = std::make_unique<Zombie>(x_prz, y_prz, 20);
-	p1->pojaw_sie_na_mapie(x_prz, y_prz);
+	p1->pojaw_sie_na_mapie(x_prz, y_prz, plansza);
 	
 	//rysowanie planszy
 	
-	rysowanie_planszy(*gracz);
+	rysowanie_planszy(*gracz, plansza);
 	
 	//chodzenie po planszy
 	
 	bool gra_trwa = true;
 	
 	while(gra_trwa){
-		bool czy_zuzyto_ruch = tura_gracza(*gracz, gra_trwa, *p1);
+		bool czy_zuzyto_ruch = tura_gracza(*gracz, gra_trwa, *p1, plansza);
 		if (!gra_trwa) {
-			gracz->usun_gracza_z_planszy();
+			gracz->usun_gracza_z_planszy(plansza);
 			gracz.reset();
 			break;
 		}	
 		
 		if(!p1->czy_przeciwnik_zyje()){
 			gra_trwa = false;
-			p1->usun_przeciwnika_z_planszy();
+			p1->usun_przeciwnika_z_planszy(plansza);
 			p1.reset();
 			break;
 		}	
 		
 		if(czy_zuzyto_ruch){
-			tura_przeciwnikow(*p1, *gracz);
+			tura_przeciwnikow(*p1, *gracz, plansza);
 			gracz->czy_gracz_zyje(gra_trwa);
     	}
-		rysowanie_planszy(*gracz);
+		rysowanie_planszy(*gracz, plansza);
 		//DO TESTOW
 		std::cout << "HP Zombie: "; p1->wypisz_zycie();
 	}
