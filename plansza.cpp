@@ -38,8 +38,8 @@
 			}
 			
 			bool czy_za_mapa(){
-				if(this->x + this->szerokosc < SZEROKOSC_ && this->y+ this->wysokosc < WYSOKOSC_) return true;
-				return false;
+    			if(this->x >= 1 && this->y >= 1 && this->x + this->szerokosc < SZEROKOSC_ && this->y + this->wysokosc < WYSOKOSC_) return true;
+    			return false;
 			}
 			
 			void rysowanie_korytarza(const Pokoj& drugi){
@@ -93,8 +93,8 @@
 		for(int i=0; i < liczba_pokoi; i++){
 			int ilosc_prob = 0;
 			for(; ilosc_prob < 100; ilosc_prob++){
-				int x = rand() % SZEROKOSC_;
-				int y = rand() % WYSOKOSC_;
+				int x = rand() % (SZEROKOSC_ - 2) + 1;
+				int y = rand() % (WYSOKOSC_ - 2) + 1;
 				int szer = rand() % 10 + 6;
 				int wys = rand() % 6 + 4;
 				Pokoj nowy(x, y, szer, wys);
