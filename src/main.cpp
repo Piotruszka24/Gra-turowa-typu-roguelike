@@ -6,6 +6,7 @@
 #include "Plansza.hpp"
 #include "Player.hpp"
 #include "Przeciwnik.hpp"
+#include "Pokoj.hpp"
 
 #define en '\n'
 
@@ -72,13 +73,63 @@ int main() {
 
 	//Tworzenie planszy
 
-	Plansza plansza(SZEROKOSC_, WYSOKOSC_);
-	plansza.przygotuj_lobby();
+	//Plansza plansza(SZEROKOSC_, WYSOKOSC_);
+	Plansza plansza(75, 20);
+	//plansza.przygotuj_lobby();
 
+	
+	std::vector<Pokoj> lista_pokoi;
+	int liczba_pokoi = rand() % 4 + 4;
+
+
+	for (int i = 0; i < liczba_pokoi; i++) {
+		int ilosc_prob = 0;
+		for (; ilosc_prob < 100; ilosc_prob++) {
+			int x = rand() % (plansza.wez_szerokosc() - 2) + 1;
+			int y = rand() % (plansza.wez_wysokosc() - 2) + 1;
+			int szer = rand() % 10 + 6;
+			int wys = rand() % 6 + 4;
+			Pokoj nowy(x, y, szer, wys);
+
+			bool czy_pokoj_moze_powstac = true;
+			if (nowy.czy_za_mapa(plansza) == false) czy_pokoj_moze_powstac = false;
+
+			if (lista_pokoi.empty()) {
+				if (czy_pokoj_moze_powstac == true) {
+					lista_pokoi.push_back(nowy);
+					nowy.rysowanie_pokoju(plansza);
+					break;
+				}
+			}
+
+			else {
+				for (size_t m = 0; m < lista_pokoi.size(); m++) {
+					if (lista_pokoi[m].czy_sie_styka(nowy) == true) {
+						czy_pokoj_moze_powstac = false;
+						break;
+					}
+				}
+				if (czy_pokoj_moze_powstac == true) {
+					lista_pokoi.push_back(nowy);
+					nowy.rysowanie_pokoju(plansza);
+					break;
+				}
+			}
+		}
+	}
+
+	for (size_t m = 0; m + 1 < lista_pokoi.size(); m++) {
+		lista_pokoi[m].rysowanie_korytarza(lista_pokoi[m + 1], plansza);
+	}
+	
 	//polozenie gracza i pojawiwenie sie go na mapie
 
-	int x_gr = rand() % 20 + 1;
-	int y_gr = rand() % 6 + 1;
+	int x_gr = 1, y_gr = 1;
+	while (true) {
+		x_gr = rand() % (plansza.wez_szerokosc() - 2) + 1;
+		y_gr = rand() % (plansza.wez_wysokosc() - 2) + 1;
+		if (plansza.wez_pole(x_gr, y_gr) == '.') break;
+	}
 
 	auto gracz = std::make_unique<Player>(x_gr, y_gr);
 	gracz->narysuj_polozenie_gracza(plansza);
@@ -88,10 +139,10 @@ int main() {
 	int x_prz;
 	int y_prz;
 
-	for (int i = 0; i < 100; i++) {
-		x_prz = rand() % 20 + 1;
-		y_prz = rand() % 6 + 1;
-
+	for (int i = 0; i < 10000; i++) {
+		x_prz = rand() % (plansza.wez_szerokosc() - 2) + 1;
+		y_prz = rand() % (plansza.wez_wysokosc() - 2) + 1;
+		
 		if (plansza.wez_pole(x_prz, y_prz) == '.') { // nie zakladam sytuacji, ze nie bedzie mogl sie pojawic wgl
 			break;
 		}

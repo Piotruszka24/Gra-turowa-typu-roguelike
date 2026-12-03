@@ -25,7 +25,7 @@ public:
 	void rysowanie_pokoju(Plansza& plansza) {
 		for (int i = this->y; i < this->y + this->wysokosc; i++) {
 			for (int j = this->x; j < this->x + this->szerokosc; j++) {
-				plansza.wez_pole() = '.';
+				plansza.ustaw_pole(j, i, '.');
 			}
 		}
 	}
