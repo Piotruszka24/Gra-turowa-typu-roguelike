@@ -13,8 +13,8 @@ constexpr int ZDROWIE_ = 20;
 class Player {
 public:
 	Player(int x1, int y1) {
-		x = x1;
-		y = y1;
+		polozenie.x = x1;
+		polozenie.y = y1;
 		hp = ZDROWIE_;
 		aktywny_slot = 0;
 		ekwipunek[0] = std::make_unique<Miecz>("Zelazny Miecz", 12);
@@ -34,12 +34,12 @@ public:
 	}
 
 	void narysuj_polozenie_gracza(Plansza& plansza) {
-		plansza.ustaw_pole(this->x, this->y, '@');
+		plansza.ustaw_pole(this->polozenie.x, this->polozenie.y, '@');
 	}
 
 	void zmiana_pozycji_gracza(int x_nowe, int y_nowe) {
-		this->x = x_nowe;
-		this->y = y_nowe;
+		this->polozenie.x = x_nowe;
+		this->polozenie.y = y_nowe;
 	}
 
 	void usuwanie_starej_pozycji_gracza(int x_stare, int y_stare, Plansza& plansza) {
@@ -74,12 +74,16 @@ public:
 		}
 	}
 
+	Punkt wez_polozenie() {
+		return polozenie;
+	}
+
 	int wez_szerokosc() {
-		return x;
+		return polozenie.x;
 	}
 
 	int wez_wysokosc() {
-		return y;
+		return polozenie.y;
 	}
 
 	void przyjmij_obrazenia(int ile) {
@@ -87,7 +91,7 @@ public:
 	}
 
 	void usun_gracza_z_planszy(Plansza& plansza) {
-		plansza.ustaw_pole(this->x, this->y, '.');
+		plansza.ustaw_pole(this->polozenie.x, this->polozenie.y, '.');
 	}
 
 	void wyswietl_ekwipunek() const {
@@ -142,8 +146,7 @@ public:
 	}
 
 private:
-	int x;
-	int y;
+	Punkt polozenie;
 	int hp;
 	int aktywny_slot;
 	std::unique_ptr<Przedmiot> ekwipunek[3];

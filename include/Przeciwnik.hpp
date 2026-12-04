@@ -3,6 +3,7 @@
 #include <iostream> 
 #include <string> 
 #include "Plansza.hpp"
+#include "Ruch.hpp"
 
 #define en '\n'
 
@@ -10,14 +11,13 @@ class Player;
 
 class Przeciwnik {
 protected:
-	int x;
-	int y;
+	Punkt polozenie;
 	int hp;
 public:
-	Przeciwnik(int x_p, int y_p, int zycie) : x(x_p), y(y_p), hp(zycie) { ; }
+	Przeciwnik(int x_p, int y_p, int zycie) : polozenie{ x_p, y_p }, hp(zycie) { ; }
 	virtual ~Przeciwnik() = default;
 	virtual void zaatakuj(Player& gracz, Plansza& plansza) = 0;
-	virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza, Plansza& plansza) = 0;
+	virtual bool wykonaj_ruch_przeciwnik(int x_gracz, int y_gracza, Plansza& plansza, Player& gracz) = 0;
 	virtual void pojaw_sie_na_mapie(int x_prz, int y_prz, Plansza& plansza) = 0;
 	virtual void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare, Plansza& plansza) = 0;
 	std::string dostan_obrazenia(int ilosc) {
@@ -27,20 +27,24 @@ public:
 	}
 
 	bool czy_moze_zaatakowac(Plansza& plansza) {
-		for (int i = this->x - 1; i <= this->x + 1; i++) {
-			for (int j = this->y - 1; j <= this->y + 1; j++) {
+		for (int i = this->polozenie.x - 1; i <= this->polozenie.x + 1; i++) {
+			for (int j = this->polozenie.y - 1; j <= this->polozenie.y + 1; j++) {
 				if (plansza.wez_pole(i, j) == '@') return true;
 			}
 		}
 		return false;
 	}
 
+	Punkt wez_polozenie() {
+		return polozenie;
+	}
+
 	int wez_szerokosc() {
-		return x;
+		return polozenie.x;
 	}
 
 	int wez_wysokosc() {
-		return y;
+		return polozenie.y;
 	}
 
 	void wypisz_zycie() {
@@ -52,7 +56,7 @@ public:
 	}
 
 	void usun_przeciwnika_z_planszy(Plansza& plansza) {
-		plansza.ustaw_pole(x, y, '.');
+		plansza.ustaw_pole(polozenie.x, polozenie.y, '.');
 	}
 
 };
@@ -70,29 +74,11 @@ public:
 
 	void zaatakuj(Player& gracz, Plansza& plansza) override;
 
-	bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza, Plansza& plansza) override {
-		if (x_gracza > this->x && plansza.wez_pole(this->x + 1, this->y) == '.') {
-			zmien_pozycje(this->x + 1, this->y, this->x, this->y, plansza);
-			return true;
-		}
-		else if (x_gracza < this->x && plansza.wez_pole(this->x - 1, this->y) == '.') {
-			zmien_pozycje(this->x - 1, this->y, this->x, this->y, plansza);
-			return true;
-		}
-		else if (y_gracza > this->y && plansza.wez_pole(this->x, this->y + 1) == '.') {
-			zmien_pozycje(this->x, this->y + 1, this->x, this->y, plansza);
-			return true;
-		}
-		else if (y_gracza < this->y && plansza.wez_pole(this->x, this->y - 1) == '.') {
-			zmien_pozycje(this->x, this->y - 1, this->x, this->y, plansza);
-			return true;
-		}
-		return false;
-	}
+	bool wykonaj_ruch_przeciwnik(int x_gracza, int y_gracza, Plansza& plansza, Player& gracz) override;
 
 	void zmien_pozycje(int x_nowe, int y_nowe, int x_stare, int y_stare, Plansza& plansza) override {
-		this->x = x_nowe;
-		this->y = y_nowe;
+		this->polozenie.x = x_nowe;
+		this->polozenie.y = y_nowe;
 		plansza.ustaw_pole(x_stare, y_stare, '.');
 		plansza.ustaw_pole(x_nowe, y_nowe, 'Z');
 	}

@@ -52,7 +52,7 @@ void tura_przeciwnikow(Zombie& p1, Player& gracz, Plansza& plansza) {
         return;
     }
     else {
-        p1.wykonaj_ruch_przeciwnik(gracz.wez_szerokosc(), gracz.wez_wysokosc(), plansza);
+        p1.wykonaj_ruch_przeciwnik(gracz.wez_szerokosc(), gracz.wez_wysokosc(), plansza, gracz);
     }
 }
 
